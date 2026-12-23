@@ -59,11 +59,11 @@ Change these in `/config`.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `display` | `statusline` | Where the bars show: `statusline`, `band` (above the prompt) or `pane` (needs a wide terminal) |
-| `showAfterSeconds` | `30` | Commands estimated under this show a bar only once they have run this long |
-| `monitorAfterSeconds` | `120` | Commands estimated over this need a monitor and must run in the background |
-| `enforce` | on | Refuse calls that break the rules. When off, a call with no estimate runs without a bar |
-| `skipShortEstimates` | off | Let quick foreground commands run without an estimate. One that turns out slow shows no bar until it moves to the background |
+| `display` | `statusline` | Where bars show: under the prompt (`statusline`), above it (`band`), or in their own panel (`pane`, needs 144+ columns) |
+| `showAfterSeconds` | `30` | How long a command runs before its bar appears. Commands expected to take at least this long show it right away |
+| `monitorAfterSeconds` | `120` | Commands expected to take longer than this must run in the background, with a monitor if their progress can be measured |
+| `enforce` | on | Refuse commands that lack a required estimate or monitor. When off, commands with no estimate run without a bar |
+| `skipShortEstimates` | off | Let foreground commands run with no estimate. Claude is still told to give one if a command might be slow |
 
 ## Good to know
 
