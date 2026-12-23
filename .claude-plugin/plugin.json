@@ -1,0 +1,47 @@
+{
+  "name": "eta",
+  "version": "0.6.0",
+  "description": "Progress bars for the shell commands Claude runs: each command carries a time estimate, and long ones a monitor that reads their progress; Claude is told how long each longer command took, and how to fix a broken or missing monitor",
+  "author": {
+    "name": "Colin Vandenhof"
+  },
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "userConfig": {
+    "display": {
+      "type": "string",
+      "title": "Display",
+      "description": "Where the progress bars show: statusline (under the prompt), pane (a pane Claude Code places) or band (above the prompt)",
+      "default": "statusline",
+      "options": [
+        "statusline",
+        "pane",
+        "band"
+      ]
+    },
+    "showAfterSeconds": {
+      "type": "number",
+      "title": "Show a bar after (seconds)",
+      "description": "A command estimated under this shows a bar only once it has run this long",
+      "default": 30
+    },
+    "monitorAfterSeconds": {
+      "type": "number",
+      "title": "Require a monitor above (seconds)",
+      "description": "A command estimated over this must come with a monitor that measures its progress",
+      "default": 120
+    },
+    "enforce": {
+      "type": "boolean",
+      "title": "Enforce annotations",
+      "description": "Refuse a Bash call with no estimate, or a long one with no monitor; off, nothing is refused and a call with no estimate runs with no bar",
+      "default": true
+    },
+    "skipShortEstimates": {
+      "type": "boolean",
+      "title": "Skip estimates for short commands",
+      "description": "Let a foreground command run with no estimate, and ask Claude for one only where it expects a bar to show",
+      "default": false
+    }
+  }
+}

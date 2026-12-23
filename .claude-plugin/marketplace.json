@@ -1,0 +1,13 @@
+{
+  "name": "claude-code-eta",
+  "description": "Progress bars for the shell commands Claude Code runs",
+  "owner": {
+    "name": "ColinVDH"
+  },
+  "plugins": [
+    {
+      "name": "eta",
+      "source": "./"
+    }
+  ]
+}
