@@ -1,6 +1,6 @@
 {
   "name": "claude-code-eta",
-  "description": "Progress bars for the shell commands Claude Code runs",
+  "description": "Progress bars for Claude Code",
   "owner": {
     "name": "ColinVDH"
   },

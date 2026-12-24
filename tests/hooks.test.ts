@@ -305,7 +305,7 @@ test('a call without an annotation is refused with what to add, and the refusal 
       v: 3,
       id: 'sess-1',
       at: '2026-12-17T10:00:00.000Z',
-      plugin: '0.7.1',
+      plugin: '0.7.2',
       claudeCode: '2.1.352',
       model: 'claude-opus-5-5',
       settings: { display: 'statusline', showAfterS: 30, longS: 120, isEnforced: true, isShortSkipped: false, durationLine: true, sandbox: false },
