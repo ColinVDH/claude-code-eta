@@ -1,6 +1,6 @@
 # eta
 
-Progress bars for the shell commands Claude Code runs. You can see how far along a build, test run or script is, and how long it has left, without asking Claude.
+Progress bars for Claude Code. You can see how far along a build, test run or script is, and how long it has left, without asking Claude.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Claude Code 2.1.352 or later](https://img.shields.io/badge/Claude%20Code-2.1.352%2B-d97757)
