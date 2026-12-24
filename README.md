@@ -1,8 +1,6 @@
 # eta
 
-**Progress bars for the shell commands Claude Code runs.**
-
-See how far along a build, test run or script is, and how long it has left, without asking Claude.
+Progress bars for the shell commands Claude Code runs. You can see how far along a build, test run or script is, and how long it has left, without asking Claude.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Claude Code 2.1.352 or later](https://img.shields.io/badge/Claude%20Code-2.1.352%2B-d97757)
@@ -20,7 +18,7 @@ In Claude Code:
 /plugin install eta --marketplace ColinVDH/claude-code-eta
 ```
 
-There is nothing to set up. The bars appear under the prompt.
+The bars appear under the prompt, with nothing else to set up.
 
 ## Reading the bars
 
@@ -30,11 +28,9 @@ Run the topic API tests  ▓▓▓▓▓▓░░░░  0:24 / ~0:40
 Lint the project         ▓▓▓▓▓▓▓▓▓░  0:55 / ~0:40 · 0:15 over
 ```
 
-- **Solid** is measured progress. **Light** is a prediction since the last reading.
-- **All light** means nothing has been measured, so the bar follows Claude's estimate.
-- **`~`** marks a time that rests on the estimate.
+The solid part of a bar is measured progress, and the light part is a prediction since the last reading. If a bar is all light, nothing has been measured and it follows Claude's estimate. A `~` marks a time that rests on the estimate.
 
-A command with no expected end, such as a dev server, isn't shown.
+Commands with no expected end, such as a dev server, aren't shown.
 
 ## How it works
 
@@ -46,12 +42,9 @@ Claude starts every command with a time estimate. For a long one it also writes 
 ./run_eval.sh
 ```
 
-- **Long commands run in the background.** The plugin runs the monitor about once a second and draws the bar.
-- **Missing estimates are caught.** A call without one is refused, and Claude is told how to fix it.
-- **Problems are reported to Claude.** If a monitor reads nothing or a command seems stuck, Claude can correct it without a restart.
-- **Estimates can improve.** Claude is told how long each command really took.
+Long commands run in the background, where the plugin runs the monitor about once a second and draws the bar. If a monitor reads nothing or a command seems stuck, the plugin tells Claude, which can fix the monitor or the estimate while the command keeps running.
 
-The instructions add about 800 tokens to Claude's context.
+The plugin refuses a call with no estimate and tells Claude how to fix it. It also tells Claude how long each longer command took, so later estimates can improve. The instructions for all this add about 800 tokens to Claude's context.
 
 ## Settings
 
@@ -65,10 +58,11 @@ Change these in `/config`.
 | `enforce` | on | Refuse commands that lack a required estimate or monitor. When off, commands with no estimate run without a bar |
 | `skipShortEstimates` | off | Let foreground commands run with no estimate. Claude is still told to give one if a command might be slow |
 
-## Good to know
+## Permissions and other plugins
 
-- **Permissions:** a monitor is a command Claude writes, so Claude Code's permission checks apply to it. If one is refused, its command still runs, with an estimated bar.
-- **Other plugins:** eta may clash with plugins that also hook Bash calls.
+Claude writes the monitors, so Claude Code's permission checks apply to them like any other command. If a monitor is refused, its command still runs, with an estimated bar.
+
+eta may clash with other plugins that hook Bash calls.
 
 ## Development
 
@@ -78,7 +72,7 @@ node --test tests/scripts.check.mjs  # the report and review scripts
 scripts/smoke.sh                     # a real session; run after each Claude Code update
 ```
 
-Set `ETA_LOG=1` to keep a log per session in `~/.local/state/claude-eta`. Logs can include lines of command output. To read them (Node 23.6 or newer):
+Set `ETA_LOG=1` to keep a log per session in `~/.local/state/claude-eta`. Logs can include lines of command output. Two scripts read them, and need Node 23.6 or newer:
 
 ```bash
 node scripts/report.ts                # summary of recent sessions
