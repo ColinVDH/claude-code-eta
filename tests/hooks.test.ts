@@ -512,7 +512,7 @@ test('a monitor runs through a shell in the folder the command started from, wit
   // quick runs come a second apart; once a run takes 1s the next waits 10s after it
   expect(monitors.map(run => (run.at - START) / 1_000)).toEqual([0.5, 1.5, 2.5, 13.5])
   expect(closed.count).toBe(4)
-  expect(await texts($, STATUS)).toEqual(['Run the eval  █░░░░░░░░░  4/50 · 0:20, ~4:30 left'])
+  expect(await texts($, STATUS)).toEqual(['Run the eval  █░░░░░░░░░  4/50  0:20  4:30 left'])
 })
 
 test('a notice before the output file shows the exit still ends the command, with the exit code it gives last', async ($, on) => {
@@ -772,9 +772,9 @@ test('a reading over its total is told at once and left out of the bar, which ke
     ].join('\n'),
   ])
   expect(await texts($, STATUS)).toEqual([
-    expect.stringMatching(/^Wait for the merges +█████░░░░░ +1\/2 · 0:05/),
-    expect.stringMatching(/^Build +░{10} +0:05 \/ ~20:00$/),
-    expect.stringMatching(/^Index +░{10} +0:05 \/ ~20:00$/),
+    expect.stringMatching(/^Wait for the merges +█████░░░░░ +1\/2 +0:05/),
+    expect.stringMatching(/^Build +░{10} +0:05 +19:55 left$/),
+    expect.stringMatching(/^Index +░{10} +0:05 +19:55 left$/),
   ])
   lines['b1'] = '4/2'
   await pass(clock, 6_000)
@@ -816,10 +816,10 @@ test('a reading that goes back, or whose total changes, is told once and still s
   await pass(clock, 1_000)
   expect(await read($)).toBeUndefined()
   expect(await texts($, STATUS)).toEqual([
-    expect.stringMatching(/^Index +░{10} +0\/600 · 0:06/),
-    expect.stringMatching(/^Crawl +██░{8} +20\/120 · 0:06/),
-    expect.stringMatching(/^Train +████░{6} +40% · 0:06/),
-    expect.stringMatching(/^Test +███████░░░ +70% · 0:06/),
+    expect.stringMatching(/^Index +░{10} +0\/600 +0:06/),
+    expect.stringMatching(/^Crawl +██░{8} +20\/120 +0:06/),
+    expect.stringMatching(/^Train +████░{6} +40% +0:06/),
+    expect.stringMatching(/^Test +███████░░░ +70% +0:06/),
   ])
 })
 
@@ -999,10 +999,10 @@ test('a monitor that prints one word while there is nothing to count is working:
 
   await bash($, clock, { command: `# eta: 1200s\n${MONITOR}\npytest -n 4`, description: 'Run the tests', run_in_background: true })
   await pass(clock, 70_000)
-  expect(await texts($, STATUS)).toEqual(['Run the tests  ▓░░░░░░░░░  1:10 / ~20:00'])
+  expect(await texts($, STATUS)).toEqual(['Run the tests  ▓░░░░░░░░░  1:10  18:50 left'])
   await pass(clock, 60_000)
   // 40% first read at 1:20 is faster than the 20:00 estimate, whose pace the light fill keeps to
-  expect(await texts($, STATUS)).toEqual(['Run the tests  ████░░░░░░  40% · 2:10, ~11:10 left'])
+  expect(await texts($, STATUS)).toEqual(['Run the tests  ████░░░░░░  40%  2:10  11:10 left'])
   expect(await read($)).toBeUndefined()
   expect(submitted).toEqual([])
 })
@@ -1178,7 +1178,7 @@ test('a stopped background command ends at once, by its [killed] line, a TaskSto
   expect('context' in entered ? entered.context : undefined).toBeUndefined()
   await pass(clock, 500)
   expect(closed.count).toBe(2)
-  expect(await texts($, STATUS)).toEqual(['Killed', 'Stopped by Claude', 'Stopped from the panel'].map(title => expect.stringMatching(new RegExp(`^${title} +stopped · 0:0[56]$`))))
+  expect(await texts($, STATUS)).toEqual(['Killed', 'Stopped by Claude', 'Stopped from the panel'].map(title => expect.stringMatching(new RegExp(`^${title} +0:0[56] {2}stopped$`))))
   expect(commands(files).map(record => [record['description'], record['status'], record['exitCode']])).toEqual([
     ['Killed', 'stopped', null],
     ['Stopped by Claude', 'stopped', null],
@@ -1221,7 +1221,7 @@ test('the background commands running are kept in the session\'s state, which a 
 
   await pass(clock, 1_000)
   expect(monitors.map(run => run.output)).toEqual([`${TASKS}/b1.output`])
-  expect(await texts($, STATUS)).toEqual(['Build  ████████░░  7/9 · 0:41, ~0:20 left'])
+  expect(await texts($, STATUS)).toEqual(['Build  ████████░░  7/9  0:41  0:20 left'])
   expect(kept.at(-1)?.commands.map(command => [command.id, command.notes, command.isWoken])).toEqual([['toolu_1', ['no-reading'], true]])
 
   files.set(`${TASKS}/b1.output`, 'step 9\n[exited with code 0]\n')
@@ -1261,7 +1261,8 @@ const PANE = {
 
 async function texts($: Engine, target: Parameters<Engine['ui']['mount']>[0]): Promise<string[]> {
   const ui = await $.ui.mount(target)
-  const found = (await ui.findAll({ type: 'Text' })).map(text => text.text)
+  // a row's text holds its styled runs, which are found as well
+  const found = (await ui.findAll({ type: 'Text' })).filter(text => text.props.wrap === 'truncate' || text.text === 'Nothing running').map(text => text.text)
   await ui.unmount()
 
   return found
@@ -1294,14 +1295,14 @@ test('the pane, when chosen, is the only display drawn, wherever Claude Code pla
   await $.tool.call({ tool: 'Bash', command: WAIT, description: 'Wait', run_in_background: true })
   await pass(clock, 2_000)
   expect(opened).toEqual(['eta'])
-  expect(await texts($, PANE)).toEqual(['Wait  ░░░░░░░░░░  0:02 / ~1:40'])
-  expect(await texts($, { ...PANE, viewport: { columns: 100, rows: 40, isFullscreen: false }, props: { ...PANE.props, placement: 'inline' } })).toEqual(['Wait  ░░░░░░░░░░  0:02 / ~1:40'])
+  expect(await texts($, PANE)).toEqual(['Wait  ░░░░░░░░░░  0:02  1:38 left'])
+  expect(await texts($, { ...PANE, viewport: { columns: 100, rows: 40, isFullscreen: false }, props: { ...PANE.props, placement: 'inline' } })).toEqual(['Wait  ░░░░░░░░░░  0:02  1:38 left'])
   expect(await texts($, STATUS)).toEqual([])
   expect(await texts($, BAND)).toEqual([])
 
   files.set(`${TASKS}/b1.output`, '[exited with code 0]\n')
   await pass(clock, 1_000)
-  expect(await texts($, PANE)).toEqual([expect.stringMatching(/^Wait {2}█{10} {2}done · 0:0\d$/)])
+  expect(await texts($, PANE)).toEqual([expect.stringMatching(/^Wait {2}█{10} {2}0:0\d {2}done$/)])
   await pass(clock, 2_000)
   expect(await texts($, PANE)).toEqual(['Nothing running'])
 })
@@ -1312,7 +1313,7 @@ test('the band shows only when chosen', { options: { display: 'band' } }, async 
 
   await $.tool.call({ tool: 'Bash', command: WAIT, description: 'Wait', run_in_background: true })
   await pass(clock, 2_000)
-  expect(await texts($, BAND)).toEqual(['Wait  ░░░░░░░░░░  0:02 / ~1:40'])
+  expect(await texts($, BAND)).toEqual(['Wait  ░░░░░░░░░░  0:02  1:38 left'])
   expect(await texts($, STATUS)).toEqual([])
 })
 
@@ -1325,7 +1326,7 @@ test("the status line is the default, and leaves the person's own lines alone wh
   await pass(clock, 2_000)
   expect(opened).toEqual([])
   expect(await texts($, BAND)).toEqual([])
-  expect(await texts($, { ...STATUS, props: { ...STATUS.props, text: 'mine', maxRows: 2 } })).toEqual(['Wait  ░░░░░░░░░░  0:02 / ~1:40'])
+  expect(await texts($, { ...STATUS, props: { ...STATUS.props, text: 'mine', maxRows: 2 } })).toEqual(['Wait  ░░░░░░░░░░  0:02  1:38 left'])
   expect(await texts($, { ...STATUS, props: { ...STATUS.props, text: 'one\ntwo', maxRows: 2 } })).toEqual([])
 })
 

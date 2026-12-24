@@ -23,18 +23,18 @@ The bars appear under the prompt, with nothing else to set up.
 ## Reading the bars
 
 ```
-Build the index          ███▓░░░░░░  140/500 · 7:50, 14:11 left
-Run the topic API tests  ▓▓▓▓▓▓░░░░  0:24 / ~0:40
-Lint the project         ▓▓▓▓▓▓▓▓▓░  0:55 / ~0:40 · 0:15 over
+Build the index          ███▓░░░░░░  140/500  7:50  14:11 left
+Run the topic API tests  ▓▓▓▓▓▓░░░░           0:24   0:16 left
+Lint the project         ▓▓▓▓▓▓▓▓▓░           0:55   0:15 over
 ```
 
-The solid part of a bar is measured progress, and the light part is a prediction since the last reading. If a bar is all light, nothing has been measured and it follows Claude's estimate. A `~` marks a time that rests on the estimate.
+The solid part of a bar is measured progress, and the lighter part is predicted progress since the last reading.
 
 Commands with no expected end, such as a dev server, aren't shown.
 
 ## How it works
 
-Claude starts every command with a time estimate. For a long one it also writes a monitor, a shell snippet that reads the command's progress:
+Claude starts every command with a time estimate. For a long one it also writes a monitor, a shell snippet that reads the command's progress as it runs in the background:
 
 ```bash
 # eta: 1200s
@@ -42,9 +42,7 @@ Claude starts every command with a time estimate. For a long one it also writes 
 ./run_eval.sh
 ```
 
-Long commands run in the background, where the plugin runs the monitor about once a second and draws the bar. If a monitor reads nothing or a command seems stuck, the plugin tells Claude, which can fix the monitor or the estimate while the command keeps running.
-
-The plugin refuses a call with no estimate and tells Claude how to fix it. It also tells Claude how long each longer command took, so later estimates can improve. The instructions for all this add about 800 tokens to Claude's context.
+If progress seems wrong, the plugin tells Claude, which can fix the monitor or the estimate while the command keeps running.
 
 ## Settings
 
@@ -53,8 +51,8 @@ Change these in `/config`.
 | Setting | Default | What it does |
 |---|---|---|
 | `display` | `statusline` | Where bars show: under the prompt (`statusline`), above it (`band`), or in their own panel (`pane`, needs 144+ columns) |
-| `showAfterSeconds` | `30` | How long a command runs before its bar appears. Commands expected to take at least this long show it right away |
-| `monitorAfterSeconds` | `120` | Commands expected to take longer than this must run in the background, with a monitor if their progress can be measured |
+| `showAfterSeconds` | `30` | Commands that take, or are expected to take, longer than this get a progress bar |
+| `monitorAfterSeconds` | `120` | Commands expected to take longer than this need a monitor, so that their bar shows measured progress where possible |
 | `enforce` | on | Refuse commands that lack a required estimate or monitor. When off, commands with no estimate run without a bar |
 | `skipShortEstimates` | off | Let foreground commands run with no estimate. Claude is still told to give one if a command might be slow |
 

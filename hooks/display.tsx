@@ -88,8 +88,14 @@ export function registerDisplays(on: On): void {
 
     return (
       <Box flexDirection="column">
-        {lines.map(text => (
-          <Text wrap="truncate">{text}</Text>
+        {lines.map(line => (
+          <Text wrap="truncate">
+            {line.map(({ text, color, isDim }) => (
+              <Text color={color} dimColor={isDim}>
+                {text}
+              </Text>
+            ))}
+          </Text>
         ))}
       </Box>
     )
@@ -110,8 +116,14 @@ export function registerDisplays(on: On): void {
 
     return (
       <Box flexDirection="column">
-        {lines.map(text => (
-          <Text wrap="truncate">{text}</Text>
+        {lines.map(line => (
+          <Text wrap="truncate">
+            {line.map(({ text, color, isDim }) => (
+              <Text color={color} dimColor={isDim}>
+                {text}
+              </Text>
+            ))}
+          </Text>
         ))}
         {await next(e)}
       </Box>
@@ -132,8 +144,14 @@ export function registerDisplays(on: On): void {
 
     return (
       <Box flexDirection="column">
-        {lines.map(text => (
-          <Text wrap="truncate">{text}</Text>
+        {lines.map(line => (
+          <Text wrap="truncate">
+            {line.map(({ text, color, isDim }) => (
+              <Text color={color} dimColor={isDim}>
+                {text}
+              </Text>
+            ))}
+          </Text>
         ))}
       </Box>
     )

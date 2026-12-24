@@ -13,10 +13,16 @@ const MIN_TITLE = 12
 const UNTITLED = 'Shell command'
 
 /**
- * A row's parts: its title, its bar (none for one that failed or was stopped) and
- * what follows the bar.
+ * A run of a line's text drawn in one style.
  */
-export type RowParts = { title: string; bar?: string; detail: string }
+export type Span = { text: string; color?: 'success' | 'warning' | 'error'; isDim?: true }
+export type Line = readonly Span[]
+
+/**
+ * A row's columns: its title, its bar (none for one that failed or was stopped),
+ * the measured count, the time run, and the time left or how it went.
+ */
+type Columns = { title: string; bar?: { solid: string; rest: string }; count: string; elapsed: string; status: Span }
 
 /**
  * A command's row; none before it has started, or for one with no estimate, as
@@ -58,11 +64,11 @@ export function rowsFor(rows: readonly Row[], now: number, agentId?: string, sho
  * A bar: solid up to what was measured, then light up to the prediction, which
  * never fills the last cell.
  */
-function bar(measured: number, predicted: number): string {
+function bar(measured: number, predicted: number): { solid: string; rest: string } {
   const solid = Math.round(Math.min(1, Math.max(0, measured)) * BAR_CELLS)
   const light = Math.max(0, Math.min(BAR_CELLS - 1, Math.round(predicted * BAR_CELLS)) - solid)
 
-  return '█'.repeat(solid) + '▓'.repeat(light) + '░'.repeat(BAR_CELLS - solid - light)
+  return { solid: '█'.repeat(solid), rest: '▓'.repeat(light) + '░'.repeat(BAR_CELLS - solid - light) }
 }
 
 function countText(count: { done: number; total: number; isPercent?: true }): string {
@@ -73,48 +79,54 @@ function countText(count: { done: number; total: number; isPercent?: true }): st
  * Where a command is as best known now: what was last measured, and a prediction
  * from it at a pace no faster than either the pace so far (the measured share over
  * the time it took) or the estimate's, so a coarse monitor's early jump cannot
- * send it racing ahead. `isEstimated` says the estimate set the pace. The
- * prediction stops short of the end, and then gives no time left.
+ * send it racing ahead. The prediction stops short of the end. Once the pace would
+ * have reached the end and no reading says so, there is no time left to give.
  */
-export function progressOf(row: Row, now: number): { measured: number; predicted: number; leftS?: number; isEstimated: boolean } {
+function progressOf(row: Row, now: number): { measured: number; predicted: number; leftS?: number } {
   const measured = row.reading?.fraction ?? 0
   const readAt = row.reading?.fraction === undefined ? row.startedAt : row.reading.at
   const tookS = (readAt - row.startedAt) / 1000
-  const measuredPace = measured > 0 && tookS > 0 ? measured / tookS : undefined
-  const pace = Math.min(measuredPace ?? Infinity, 1 / Math.max(1, row.estimateS))
+  const measuredPace = measured > 0 && tookS > 0 ? measured / tookS : Infinity
+  const pace = Math.min(measuredPace, 1 / Math.max(1, row.estimateS))
   // with nothing measured yet, the estimate runs from the start
   const from = measured > 0 ? readAt : row.startedAt
-  const predicted = Math.max(measured, Math.min(PREDICTION_CAP, measured + ((now - from) / 1000) * pace))
+  const reached = measured >= 1 ? 1 : measured + ((now - from) / 1000) * pace
+  const predicted = Math.max(measured, Math.min(PREDICTION_CAP, reached))
 
-  return { measured, predicted, ...(predicted < PREDICTION_CAP ? { leftS: (1 - predicted) / pace } : {}), isEstimated: pace !== measuredPace }
+  return { measured, predicted, ...(reached < 1 || measured >= 1 ? { leftS: (1 - reached) / pace } : {}) }
 }
 
 /**
- * A row's parts: one bar, solid for what the monitor measured and light for the
- * best estimate since; before a figure, light alone, against the estimate. The
- * text gives the measured figure, never the predicted one, and the time left
- * at the same pace, with `~` while it rests on the estimate. A finished command
- * says how it went.
+ * How much longer a running command has: the time left, `?` where that is not
+ * known, or how far it is over its estimate when nothing has been measured.
  */
-export function partsOf(row: Row, now: number): RowParts {
+function statusOf(row: Row, elapsedS: number, measured: number, leftS?: number): Span {
+  const overS = elapsedS - row.estimateS
+  if (measured === 0 && overS >= 1) {
+    return { text: `${clock(overS)} over`, color: 'warning' }
+  }
+
+  return { text: `${leftS !== undefined ? clock(leftS) : measured === 0 ? clock(0) : '?'} left` }
+}
+
+/**
+ * A row's columns. The bar is solid for what the monitor measured and light for
+ * the best estimate since; the count is the measured one, never the predicted.
+ */
+function columnsOf(row: Row, now: number): Columns {
   const elapsedS = ((row.ended?.at ?? now) - row.startedAt) / 1000
   const title = row.title ?? UNTITLED
+  const elapsed = clock(elapsedS)
   if (row.ended !== undefined) {
-    const detail = `${row.ended.outcome} · ${clock(elapsedS)}`
+    const { outcome } = row.ended
+    const color = outcome === 'done' ? 'success' : outcome === 'failed' ? 'error' : undefined
 
-    return row.ended.outcome === 'done' ? { title, bar: bar(1, 1), detail } : { title, detail }
+    return { title, ...(outcome === 'done' ? { bar: bar(1, 1) } : {}), count: '', elapsed, status: { text: outcome, ...(color === undefined ? {} : { color }) } }
   }
-  const progress = progressOf(row, now)
+  const { measured, predicted, leftS } = progressOf(row, now)
   const count = row.reading?.count
-  if (count === undefined) {
-    const over = elapsedS - row.estimateS
 
-    return { title, bar: bar(0, progress.predicted), detail: `${clock(elapsedS)} / ~${clock(row.estimateS)}${over >= 1 ? ` · ${clock(over)} over` : ''}` }
-  }
-  const fraction = row.reading?.fraction ?? 0
-  const left = progress.leftS === undefined ? '' : `, ${progress.isEstimated ? '~' : ''}${clock(progress.leftS)} left`
-
-  return { title, bar: bar(fraction, progress.predicted), detail: `${countText(count)} · ${clock(elapsedS)}${left}` }
+  return { title, bar: bar(measured, predicted), count: count === undefined ? '' : countText(count), elapsed, status: statusOf(row, elapsedS, measured, leftS) }
 }
 
 /**
@@ -130,26 +142,71 @@ export function clip(text: string, width: number, isPadded = false): string {
 }
 
 /**
- * The lines a display draws for its rows, at most `columns` wide and never more
- * than `maxLines`: titles cut to one width so the bars line up, at most five
- * rows, then `+n more` (on the last row's line where there is room for one).
+ * Cuts a line to `width`, as `clip` does its text.
  */
-export function renderLines(rows: readonly Row[], now: number, columns: number, maxLines = MAX_ROWS + 1): string[] {
+function clipLine(line: Line, width: number): Line {
+  const cut: Span[] = []
+  let room = width
+  for (const [i, span] of line.entries()) {
+    const isLast = line.slice(i + 1).every(next => next.text === '')
+    const size = [...span.text].length
+    if (size < room || (size === room && isLast)) {
+      cut.push(span)
+      room -= size
+      continue
+    }
+    // the ellipsis takes the last cell, whether this span or the next is cut
+    cut.push({ ...span, text: `${[...span.text].slice(0, Math.max(0, room - 1)).join('')}…` })
+    break
+  }
+
+  return cut
+}
+
+export function textOf(line: Line): string {
+  return line.map(span => span.text).join('')
+}
+
+function widest(texts: readonly string[]): number {
+  return Math.max(0, ...texts.map(text => [...text].length))
+}
+
+/**
+ * The lines a display draws for its rows, at most `columns` wide and never more
+ * than `maxLines`: in columns, with titles cut to one width and a column no row
+ * fills left out, at most five rows, then `+n more` (on the last row's line where
+ * there is room for one).
+ */
+export function renderLines(rows: readonly Row[], now: number, columns: number, maxLines = MAX_ROWS + 1): Line[] {
   if (maxLines < 1 || rows.length === 0) {
     return []
   }
   const isCut = rows.length > Math.min(MAX_ROWS, maxLines)
   const shown = isCut ? rows.slice(0, Math.max(1, Math.min(MAX_ROWS, maxLines - 1))) : rows
   const more = `+${rows.length - shown.length} more`
-  const width = isCut && maxLines === 1 ? Math.max(1, columns - more.length - 3) : columns
-  const parts = shown.map(row => partsOf(row, now))
-  const widest = Math.max(0, ...parts.map(part => [...part.title].length))
-  const detailWidth = Math.max(0, ...parts.map(part => (part.bar === undefined ? 0 : BAR_CELLS + 2) + [...part.detail].length))
-  const titleWidth = Math.max(Math.min(widest, MIN_TITLE), Math.min(widest, width - 2 - detailWidth))
-  const lines = parts.map(part => clip(`${clip(part.title, titleWidth, true)}  ${part.bar === undefined ? '' : `${part.bar}  `}${part.detail}`, width))
+  const width = isCut && maxLines === 1 ? Math.max(1, columns - more.length - 2) : columns
+  const cells = shown.map(row => columnsOf(row, now))
+  const barWidth = cells.some(cell => cell.bar !== undefined) ? BAR_CELLS + 2 : 0
+  const countWidth = widest(cells.map(cell => cell.count))
+  const elapsedWidth = widest(cells.map(cell => cell.elapsed))
+  const statusWidth = widest(cells.map(cell => cell.status.text))
+  const restWidth = 2 + barWidth + (countWidth === 0 ? 0 : countWidth + 2) + elapsedWidth + 2 + statusWidth
+  const longest = widest(cells.map(cell => cell.title))
+  const titleWidth = Math.max(Math.min(longest, MIN_TITLE), Math.min(longest, width - restWidth))
+  const lines = cells.map(({ title, bar, count, elapsed, status }) =>
+    clipLine(
+      [
+        { text: `${clip(title, titleWidth, true)}  ` },
+        ...(bar === undefined ? [{ text: ' '.repeat(barWidth) }] : [{ text: bar.solid }, { text: bar.rest, isDim: true } as const, { text: '  ' }]),
+        { text: `${countWidth === 0 ? '' : `${count.padStart(countWidth)}  `}${elapsed.padStart(elapsedWidth)}  ` },
+        { ...status, text: status.text.padStart(statusWidth) },
+      ],
+      width,
+    ),
+  )
   if (!isCut) {
     return lines
   }
 
-  return maxLines === 1 ? [clip(`${lines[0]} · ${more}`, columns)] : [...lines, clip(more, columns)]
+  return maxLines === 1 ? [clipLine([...(lines[0] ?? []), { text: `  ${more}` }], columns)] : [...lines, [{ text: clip(more, columns) }]]
 }

@@ -21,14 +21,14 @@
     },
     "showAfterSeconds": {
       "type": "number",
-      "title": "Show bars after (seconds)",
-      "description": "How long a command runs before its bar appears. Commands expected to take at least this long show it right away",
+      "title": "Show a bar over (seconds)",
+      "description": "Commands that take, or are expected to take, longer than this get a progress bar",
       "default": 30
     },
     "monitorAfterSeconds": {
       "type": "number",
-      "title": "Require a progress monitor over (seconds)",
-      "description": "Commands expected to take longer than this must run in the background, with a monitor if their progress can be measured",
+      "title": "Measure progress over (seconds)",
+      "description": "Commands expected to take longer than this need a monitor, so that their bar shows measured progress where possible",
       "default": 120
     },
     "enforce": {
