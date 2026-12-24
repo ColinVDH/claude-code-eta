@@ -34,15 +34,13 @@ Commands with no expected end, such as a dev server, aren't shown.
 
 ## How it works
 
-Claude starts every command with a time estimate. For a long one it also writes a monitor, a shell snippet that reads the command's progress as it runs in the background:
+Claude starts every command with a time estimate. It runs a long command in the background with a monitor, a shell snippet that reads the command's progress as it runs:
 
 ```bash
 # eta: 1200s
 # monitor: grep -oE '[0-9]+/[0-9]+' "$OUTPUT" | tail -1
 ./run_eval.sh
 ```
-
-Only background commands can have a monitor. Their output goes to a file that the monitor can read, while a foreground command's output, progress lines included, goes into Claude's context.
 
 If progress seems wrong, the plugin tells Claude, which can fix the monitor or the estimate while the command keeps running.
 
@@ -54,7 +52,7 @@ Change these in `/config`.
 |---|---|---|
 | `display` | `statusline` | Where bars show: under the prompt (`statusline`), above it (`band`), or in their own panel (`pane`, needs 144+ columns) |
 | `showAfterSeconds` | `30` | Commands that take, or are expected to take, longer than this get a progress bar |
-| `monitorAfterSeconds` | `120` | Commands expected to take longer than this need a monitor, so that their bar shows measured progress where possible |
+| `monitorAfterSeconds` | `120` | Commands expected to take longer than this must run in the background with a monitor, so that their bar shows measured progress where possible |
 | `enforce` | on | Refuse commands that lack a required estimate or monitor. When off, commands with no estimate run without a bar |
 | `skipShortEstimates` | off | Let foreground commands run with no estimate. Claude is still told to give one if a command might be slow |
 

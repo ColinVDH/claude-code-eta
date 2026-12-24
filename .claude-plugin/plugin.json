@@ -28,7 +28,7 @@
     "monitorAfterSeconds": {
       "type": "number",
       "title": "Measure progress over (seconds)",
-      "description": "Commands expected to take longer than this need a monitor, so that their bar shows measured progress where possible",
+      "description": "Commands expected to take longer than this must run in the background with a monitor, so that their bar shows measured progress where possible",
       "default": 120
     },
     "enforce": {
