@@ -1,0 +1,56 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude --version
+      - run: claude plugin validate .
+      - run: claude plugin test .
+      - run: node --test tests/scripts.check.mjs
+
+  wsl2:
+    name: WSL2
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: wsl-bash {0}
+    steps:
+      - uses: Vampire/setup-wsl@4c48163d9f981914dd8caa0fc335fe19cca5bff4 # v7.2.0
+        with:
+          distribution: Ubuntu-24.04
+          wsl-version: 2
+          additional-packages: ca-certificates curl git xz-utils
+      - name: Check that this is WSL2
+        run: grep WSL2 /proc/sys/kernel/osrelease
+      - name: Install Node and Claude Code
+        run: |
+          dist=https://nodejs.org/dist/latest-v24.x
+          archive=$(curl -fsSL "$dist/SHASUMS256.txt" | grep -o 'node-.*-linux-x64.tar.xz')
+          curl -fsSL "$dist/$archive" | tar -xJ -C /usr/local --strip-components=1
+          npm install -g @anthropic-ai/claude-code
+          claude --version
+      # cloned inside WSL2, so that the files keep their Unix line endings
+      - name: Get the code
+        run: |
+          git init -q ~/eta && cd ~/eta
+          git fetch -q --depth 1 https://github.com/${{ github.repository }} ${{ github.sha }}
+          git checkout -q FETCH_HEAD
+      - run: cd ~/eta && claude plugin validate .
+      - run: cd ~/eta && claude plugin test .
+      - run: cd ~/eta && node --test tests/scripts.check.mjs
