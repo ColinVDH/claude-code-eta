@@ -4,7 +4,7 @@ import { type OutputSample, type TimelineEvent, runSummary } from './timeline'
 
 export const LOG_VERSION = 3
 // the plugin's version, as its plugin.json gives it
-export const PLUGIN_VERSION = '0.6.0'
+export const PLUGIN_VERSION = '0.7.0'
 
 /**
  * `open` is a command whose end has not been seen; `ended` is one whose end was

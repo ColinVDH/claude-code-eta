@@ -1,6 +1,6 @@
 {
   "name": "eta",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Progress bars for the shell commands Claude runs: each command carries a time estimate, and long ones a monitor that reads their progress; Claude is told how long each longer command took, and how to fix a broken or missing monitor",
   "author": {
     "name": "Colin Vandenhof"

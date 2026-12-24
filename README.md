@@ -42,6 +42,8 @@ Claude starts every command with a time estimate. For a long one it also writes 
 ./run_eval.sh
 ```
 
+Only background commands can have a monitor. Their output goes to a file that the monitor can read, while a foreground command's output, progress lines included, goes into Claude's context.
+
 If progress seems wrong, the plugin tells Claude, which can fix the monitor or the estimate while the command keeps running.
 
 ## Settings
