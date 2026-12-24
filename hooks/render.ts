@@ -61,11 +61,11 @@ export function rowsFor(rows: readonly Row[], now: number, agentId?: string, sho
 }
 
 /**
- * A bar: solid up to what was measured, then light up to the prediction, which
- * never fills the last cell.
+ * A bar: solid up to what was measured, then light up to the prediction. Only a
+ * command measured as complete fills the last cell.
  */
 function bar(measured: number, predicted: number): { solid: string; rest: string } {
-  const solid = Math.round(Math.min(1, Math.max(0, measured)) * BAR_CELLS)
+  const solid = measured >= 1 ? BAR_CELLS : Math.min(BAR_CELLS - 1, Math.round(Math.max(0, measured) * BAR_CELLS))
   const light = Math.max(0, Math.min(BAR_CELLS - 1, Math.round(predicted * BAR_CELLS)) - solid)
 
   return { solid: '█'.repeat(solid), rest: '▓'.repeat(light) + '░'.repeat(BAR_CELLS - solid - light) }

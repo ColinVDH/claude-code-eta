@@ -69,6 +69,13 @@ test('a command measured as complete has no time left, however long it takes to 
   expect(drawn(complete, 90)).toBe('Test  ██████████  2/2  1:30  0:00 left')
 })
 
+test('the last cell stays empty until the command is measured as complete', () => {
+  const nearly = (done: number) => row({ estimateS: 150, reading: { count: { done, total: 140 }, fraction: done / 140, at: T0 + 136 * S } })
+  expect(drawn(nearly(133), 136)).toBe('Test  █████████░  133/140  2:16  0:08 left')
+  expect(drawn(nearly(139), 136)).toContain('█████████░')
+  expect(drawn(nearly(140), 136)).toContain('██████████')
+})
+
 test('a new figure moves the solid part; a prediction that ran ahead of it shrinks back', () => {
   const ahead = row({ estimateS: 200, reading: { count: { done: 1, total: 2 }, fraction: 0.5, at: T0 + 100 * S } })
   expect(drawn(ahead, 180)).toContain('█████▓▓▓▓░')
