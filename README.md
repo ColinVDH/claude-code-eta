@@ -4,7 +4,7 @@ Progress bars for Claude Code.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Claude Code 2.1.352 or later](https://img.shields.io/badge/Claude%20Code-2.1.352%2B-d97757)
-![macOS and Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Linux-lightgrey)
+![macOS, Linux and WSL2](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20WSL2-lightgrey)
 
 ![Claude Code running three commands at once, each with a progress bar under the prompt](docs/demo.gif)
 
